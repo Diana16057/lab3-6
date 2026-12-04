@@ -1,54 +1,29 @@
-# main.py
 import random
 
-import mansion  # импортируем сам модуль — флаги будем читать через точку
+import storage
+import mansion
 from mansion import (
-    add_clue, count_clues, describe, visit_room,
-    get_long_clues, format_clues,
-    show_help, try_move, look_room, take_item, use_item,
-    get_ending,
-    clues
+    count_clues, describe, visit_room, show_help, try_move, look_room,
+    take_item, use_item, get_ending, suspicious_rooms,
+    clue_descriptions, clues, visited_rooms, ROOM_NAMES_RU
 )
 
-# --- КОНФИГУРАЦИЯ: перевод русских команд и комнат в английские ключи ---
 COMMAND_MAP = {
-    "иди": "go",
-    "осмотри": "look",
-    "возьми": "take",
-    "используй": "use",
-    "улики": "clues",
-    "инвентарь": "inventory",
-    "помощь": "help",
-    "выход": "exit"
+    "иди": "go", "осмотри": "look", "возьми": "take", "используй": "use",
+    "улики": "clues", "инвентарь": "inventory", "подозрительные": "suspicious",
+    "сохранить": "save", "загрузить": "load", "помощь": "help", "выход": "exit"
 }
 
 ROOM_MAP = {
-    "холл": "hall",
-    "библиотека": "library",
-    "кабинет": "study",
-    "спальня": "bedroom",
-    "подвал": "basement",
-    "чердак": "attic",
-    "выход": "exit"
+    "холл": "hall", "библиотека": "library", "кабинет": "study",
+    "спальня": "bedroom", "подвал": "basement", "чердак": "attic", "выход": "exit"
 }
 
-# Русские названия комнат для вывода игроку
-ROOM_NAMES_RU = {
-    "hall": "холл",
-    "library": "библиотека",
-    "study": "кабинет",
-    "bedroom": "спальня",
-    "basement": "подвал",
-    "attic": "чердак",
-    "exit": "входная дверь"
-}
-
-# --- НАЧАЛО ИГРЫ ---
 current_room = "hall"
+visit_room(current_room)  # стартовая комната сразу считается посещённой
 
 print("Квест-детектив: Таинственный особняк")
-print("Цель: соберите улики, найдите ключ и откройте выход.")
-print("Команды: иди [комната], осмотри, возьми [предмет], используй [предмет], улики, инвентарь, помощь, выход")
+print("Команды: иди [комната], осмотри, возьми [предмет], используй [предмет], улики, инвентарь, подозрительные, сохранить, загрузить, помощь, выход")
 print(describe(current_room))
 
 while True:
@@ -56,94 +31,86 @@ while True:
         command_input = input("> ").strip().lower()
     except EOFError:
         break
-
     if not command_input:
         continue
 
     parts = command_input.split()
-    raw_command = parts[0] if len(parts) > 0 else ""
+    raw_command = parts[0]
     raw_arg = parts[1] if len(parts) > 1 else ""
-
     command = COMMAND_MAP.get(raw_command, raw_command)
-    target_room = None
+    target_room = ROOM_MAP.get(raw_arg, raw_arg) if command == "go" else None
 
-    if command == "go":
-        target_room = ROOM_MAP.get(raw_arg, raw_arg)
-
-    # --- СЛУЧАЙНЫЕ СОБЫТИЯ ---
-    if command not in ["clues", "inventory", "help"]:
-        if random.random() < 0.3:
-            event = random.choice([
-                "Скрипнула половица где-то вдалеке.",
-                "Хлопнула дверь на втором этаже.",
-                "В темноте мелькнула тень.",
-                "Тишину нарушает тихий шёпот."
-            ])
-            print(event)
-
-    # --- ОБРАБОТКА КОМАНД ---
+    # Случайные события (не при save/load — ошибка загрузки не должна тонуть в атмосфере)
+    if command not in ["clues", "inventory", "help", "save", "load"] and random.random() < 0.3:
+        print(random.choice([
+            "Скрипнула половица где-то вдалеке.",
+            "Хлопнула дверь на втором этаже.",
+            "В темноте мелькнула тень.",
+            "Тишину нарушает тихий шёпот."
+        ]))
 
     if command == "help":
         show_help()
 
     elif command == "go":
-        if not target_room:
+        if not raw_arg:
             print("Используйте: иди [название комнаты]. Например: иди библиотека")
             continue
-
         new_room, message = try_move(current_room, target_room, ROOM_NAMES_RU)
         if new_room is not None:
             current_room = new_room
-            print(message)
             visit_room(current_room)
-        else:
-            print(message)
+        print(message)
 
     elif command == "look":
         look_room(current_room)
 
     elif command == "take":
-        item = raw_arg
-        if not item:
+        if not raw_arg:
             print("Используйте: возьми [предмет]. Например: возьми ключ")
             continue
-        take_item(current_room, item)
+        take_item(current_room, raw_arg)
 
     elif command == "use":
-        item = raw_arg
-        if not item:
+        if not raw_arg:
             print("Используйте: используй [предмет]")
             continue
-        use_item(item)
+        use_item(raw_arg)
 
     elif command == "clues":
-        print(f"Собрано улик: {count_clues(clues)}")
-        long_clues = get_long_clues(clues)
-        if long_clues:
-            print("Длинные улики:")
-            for c in long_clues:
-                print(f"  {c}")
-        else:
-            print("Длинных улик пока нет.")
-        print("Полный список улик:")
-        for formatted in format_clues(clues):
-            print(f"  {formatted}")
+        print(f"Собрано улик: {count_clues(clues)} из {len(mansion.ALL_CLUES)}")
+        # Генераторы лаб. 5: найденные — короткой строкой, ненайденные — длинной
+        for line in clue_descriptions(clues):
+            print(" ", line)
 
     elif command == "inventory":
-        inv = []
-        if mansion.has_key:
-            inv.append("ключ")
-        if mansion.lantern_taken:
-            inv.append("фонарь")
-        if mansion.letter_taken:
-            inv.append("письмо")
-        if mansion.map_taken:
-            inv.append("карта")
+        inv = mansion.get_inventory()
+        print("В инвентаре: " + ", ".join(inv) if inv else "Инвентарь пуст.")
 
-        if inv:
-            print("В инвентаре: " + ", ".join(inv))
-        else:
-            print("Инвентарь пуст.")
+    elif command == "suspicious":
+        rooms = suspicious_rooms(clues, visited_rooms)
+        print("Подозрительные комнаты:", ", ".join(rooms) if rooms else "нет")
+
+    elif command == "save":
+        path = raw_arg or storage.SAVE_FILE
+        storage.save_state({
+            "current_room": current_room,
+            "collected_clues": list(clues),
+            "inventory": mansion.get_inventory(),
+            "visited_rooms": sorted(visited_rooms),  # set в JSON не пишется
+        }, path)
+        print(f"Сохранено в «{path}».")
+
+    elif command == "load":
+        path = raw_arg or storage.SAVE_FILE
+        try:
+            data = storage.load_state(path)
+        except ValueError as e:
+            print("Ошибка загрузки:", e)  # битый файл не роняет игру
+            continue
+        mansion.set_state_data(data["collected_clues"], data["inventory"], data["visited_rooms"])
+        current_room = data["current_room"]
+        print(f"Загружено из «{path}». {describe(current_room)}")
 
     elif command == "exit":
         if current_room != "exit":
@@ -156,10 +123,3 @@ while True:
 
     else:
         print("Неизвестная команда. Введите 'помощь' для справки.")
-
-
-
-
-
-
-

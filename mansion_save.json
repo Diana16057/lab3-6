@@ -1,0 +1,11 @@
+{
+  "current_room": "study",
+  "collected_clues": [
+    "В кабинете в пепельнице сигарета с редким сортом табака."
+  ],
+  "inventory": [],
+  "visited_rooms": [
+    "hall",
+    "study"
+  ]
+}
