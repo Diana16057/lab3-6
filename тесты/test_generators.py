@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # test_generators.py — тесты генераторов списков (лаб. 5).
 import pytest
 

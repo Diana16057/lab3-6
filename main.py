@@ -2,11 +2,10 @@ import random
 
 import storage
 import mansion
-from mansion import (
-    count_clues, describe, visit_room, show_help, try_move, look_room,
-    take_item, use_item, get_ending, suspicious_rooms,
-    clue_descriptions, clues, visited_rooms, ROOM_NAMES_RU
-)
+from mansion import (ALL_CLUES, clues, visited_rooms, add_clue, count_clues,
+                     describe, visit_room, try_move, look_room, take_item,
+                     use_item, get_ending, format_clues, suspicious_rooms,show_help,ROOM_NAMES_RU)
+
 
 COMMAND_MAP = {
     "иди": "go", "осмотри": "look", "возьми": "take", "используй": "use",
@@ -78,10 +77,14 @@ while True:
         use_item(raw_arg)
 
     elif command == "clues":
-        print(f"Собрано улик: {count_clues(clues)} из {len(mansion.ALL_CLUES)}")
-        # Генераторы лаб. 5: найденные — короткой строкой, ненайденные — длинной
-        for line in clue_descriptions(clues):
-            print(" ", line)
+        collected = mansion.collected_clues(clues)
+        if collected:
+            for line in format_clues(collected):
+                print(line)
+            print(f"Собрано улик: {count_clues(collected)} из {len(ALL_CLUES)}.")
+        else:
+            print("Улик пока нет. Осмотрите комнаты (осмотри).")
+
 
     elif command == "inventory":
         inv = mansion.get_inventory()

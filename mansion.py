@@ -64,6 +64,11 @@ def get_long_clues(clues_list):
     return [c for c in clues_list if len(c) > 5]
 
 
+def get_short_clues(clues_list):
+    return [c for c in clues_list if len(c) <= 5]
+
+
+
 def format_clues(clues_list):
     return [f"Улика: {c}" for c in clues_list]
 

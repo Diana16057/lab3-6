@@ -12,11 +12,6 @@ def save_state(state, filepath=SAVE_FILE):
 
 
 def load_state(filepath=SAVE_FILE):
-    """Загружает состояние из JSON-файла. Бросает ValueError при ошибке.
-
-    JSONDecodeError — наследник ValueError, поэтому и битый JSON,
-    и отсутствующий файл, и нехватка ключей дают одну ошибку ValueError.
-    """
     try:
         with open(filepath, encoding="utf-8") as f:
             data = json.load(f)
